@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>狗狗歲數計算機</title>
+  <meta name="description" content="使用 UC San Diego 表觀遺傳時鐘公式，精確換算狗狗年齡為等效人類年齡的線上計算機。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Tokens ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-from:    #0f0c29;
+      --bg-mid:     #302b63;
+      --bg-to:      #24243e;
+      --glass-bg:   rgba(255, 255, 255, 0.07);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --accent:     #f5a623;
+      --accent-2:   #f97316;
+      --text-main:  #f0edf8;
+      --text-muted: #a9a4c2;
+      --input-bg:   rgba(255, 255, 255, 0.06);
+      --input-focus-bg: rgba(255, 255, 255, 0.12);
+      --shadow:     0 8px 32px rgba(0, 0, 0, 0.4);
+      --radius-card: 24px;
+      --radius-input: 12px;
+      --transition: 0.3s ease;
+    }
+
+    /* ── Base ───────────────────────────────────────────────── */
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg-from), var(--bg-mid), var(--bg-to));
+      background-attachment: fixed;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      color: var(--text-main);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* decorative blobs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 480px; height: 480px;
+      background: radial-gradient(circle, #f5a623, transparent 70%);
+      top: -120px; right: -120px;
+      animation: float 8s ease-in-out infinite alternate;
+    }
+    body::after {
+      width: 360px; height: 360px;
+      background: radial-gradient(circle, #7c3aed, transparent 70%);
+      bottom: -100px; left: -80px;
+      animation: float 10s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes float {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(30px, 20px) scale(1.08); }
+    }
+
+    /* ── Card ───────────────────────────────────────────────── */
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      padding: 2.5rem 2.25rem 2rem;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      animation: slideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(36px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .header .icon {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 0.5rem;
+      animation: wag 1.6s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+
+    @keyframes wag {
+      0%, 100% { transform: rotate(0deg); }
+      20%       { transform: rotate(12deg); }
+      40%       { transform: rotate(-10deg); }
+      60%       { transform: rotate(8deg); }
+      80%       { transform: rotate(-6deg); }
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: linear-gradient(90deg, var(--accent), #fb923c, #e879f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+      font-weight: 300;
+    }
+
+    /* ── Form ───────────────────────────────────────────────── */
+    .form-group {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group label {
+      flex: 0 0 100px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .form-group input {
+      flex: 1;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-input);
+      padding: 0.65rem 1rem;
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      outline: none;
+      transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+      color-scheme: dark;
+    }
+
+    .form-group input::placeholder { color: rgba(160, 155, 195, 0.5); }
+
+    .form-group input:focus {
+      background: var(--input-focus-bg);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.2);
+    }
+
+    /* ── Divider ────────────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--glass-border);
+      margin: 1.5rem 0;
+    }
+
+    /* ── Button ─────────────────────────────────────────────── */
+    .btn-calc {
+      display: block;
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border: none;
+      border-radius: var(--radius-input);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #1a1028;
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
+      box-shadow: 0 4px 18px rgba(245, 166, 35, 0.4);
+    }
+
+    .btn-calc::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .btn-calc:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(245, 166, 35, 0.55);
+      filter: bright(1.05);
+    }
+
+    .btn-calc:hover::after { opacity: 1; }
+
+    .btn-calc:active {
+      transform: translateY(0);
+      box-shadow: 0 3px 10px rgba(245, 166, 35, 0.35);
+    }
+
+    /* ── Result ─────────────────────────────────────────────── */
+    #result-box {
+      margin-top: 1.5rem;
+      padding: 1.25rem 1.5rem;
+      background: rgba(245, 166, 35, 0.08);
+      border: 1px solid rgba(245, 166, 35, 0.3);
+      border-radius: var(--radius-input);
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: var(--text-main);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      pointer-events: none;
+    }
+
+    #result-box.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    #result-box .result-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    #result-box .result-line {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    #result-box .result-val {
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    #result-box .result-full-text {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(245, 166, 35, 0.2);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* error state */
+    #result-box.error {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    #result-box.error .result-name {
+      color: #f87171;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    .footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 1.5rem;
+      font-size: 0.72rem;
+      color: rgba(160, 155, 195, 0.5);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <header class="header">
+      <span class="icon" aria-hidden="true">🐶</span>
+      <h1>狗狗歲數計算機</h1>
+      <p class="subtitle">基於 UC San Diego 表觀遺傳時鐘公式換算</p>
+    </header>
+
+    <div class="form-group">
+      <label for="dog-name">狗狗姓名</label>
+      <input
+        type="text"
+        id="dog-name"
+        placeholder="例如：小白"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="dog-birthday">狗狗出生日期</label>
+      <input
+        type="date"
+        id="dog-birthday"
+        max=""
+      />
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="btn-calc" id="calc-btn">開始計算 🐾</button>
+
+    <div id="result-box" role="status" aria-live="polite"></div>
+  </div>
+
+  <footer class="footer">
+    Dog Age Formula: Trey Ideker Lab, UC San Diego (2020)
+  </footer>
+
+  <script>
+    // ── Init ──────────────────────────────────────────────────
+    const dogNameEl   = document.getElementById('dog-name');
+    const dogBirthEl  = document.getElementById('dog-birthday');
+    const calcBtn     = document.getElementById('calc-btn');
+    const resultBox   = document.getElementById('result-box');
+
+    // Restrict future dates
+    dogBirthEl.max = new Date().toISOString().split('T')[0];
+
+    // ── Helpers ───────────────────────────────────────────────
+    /**
+     * Calculate dog's real age in years (decimal, 1dp).
+     * @param {Date} birth
+     * @returns {number}
+     */
+    function calcDogAge(birth) {
+      const now  = new Date();
+      const diff = now - birth;                         // ms
+      return diff / (1000 * 60 * 60 * 24 * 365.25);   // years (float)
+    }
+
+    /**
+     * UC San Diego epigenetic clock formula (2020).
+     * human_age = 16 * ln(dog_age) + 31
+     * For dogs < 1 year, use puppy estimate: dog_age * 15
+     * @param {number} dogAge - years (float)
+     * @returns {number}
+     */
+    function calcHumanAge(dogAge) {
+      if (dogAge <= 0) return 0;
+      if (dogAge < 1) return dogAge * 15;
+      return 16 * Math.log(dogAge) + 31;
+    }
+
+    function fmt1(n) { return n.toFixed(1); }
+
+    // ── Main Logic ────────────────────────────────────────────
+    function showError(msg) {
+      resultBox.className = 'error visible';
+      resultBox.innerHTML = `<span class="result-name">⚠️ 輸入錯誤</span>${msg}`;
+    }
+
+    function showResult(name, dogAge, humanAge) {
+      const dogAgeStr   = fmt1(dogAge);
+      const humanAgeStr = fmt1(humanAge);
+
+      resultBox.className = 'visible';
+      resultBox.innerHTML = `
+        <span class="result-name">🐾 ${name} 的結果</span>
+        <div class="result-line">
+          <span>🐕 狗狗年齡</span>
+          <span class="result-val">${dogAgeStr} 歲</span>
+        </div>
+        <div class="result-line">
+          <span>🧬 換算人類年齡</span>
+          <span class="result-val">${humanAgeStr} 歲</span>
+        </div>
+        <p class="result-full-text">
+          「${name} 現在大約 ${dogAgeStr} 歲狗年齡，換算人類年齡大約是 ${humanAgeStr} 歲」
+        </p>
+      `;
+    }
+
+    calcBtn.addEventListener('click', () => {
+      const name  = dogNameEl.value.trim();
+      const birth = dogBirthEl.value;
+
+      if (!name) {
+        showError('請輸入狗狗的姓名。');
+        dogNameEl.focus();
+        return;
+      }
+
+      if (!birth) {
+        showError('請選擇狗狗的出生日期。');
+        dogBirthEl.focus();
+        return;
+      }
+
+      const birthDate = new Date(birth);
+      const now       = new Date();
+
+      if (birthDate > now) {
+        showError('出生日期不能是未來的日期。');
+        return;
+      }
+
+      const dogAge   = calcDogAge(birthDate);
+      const humanAge = calcHumanAge(dogAge);
+
+      showResult(name, dogAge, humanAge);
+    });
+
+    // Allow pressing Enter on inputs to trigger calculation
+    [dogNameEl, dogBirthEl].forEach(el => {
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter') calcBtn.click();
+      });
+    });
+  </script>
+</body>
+</html>
