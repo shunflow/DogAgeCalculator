@@ -1,8 +1,8 @@
 // ── Init ──────────────────────────────────────────────────
-const dogNameEl  = document.getElementById('dog-name');
+const dogNameEl = document.getElementById('dog-name');
 const dogBirthEl = document.getElementById('dog-birthday');
-const calcBtn    = document.getElementById('calc-btn');
-const resultBox  = document.getElementById('result-box');
+const calcBtn = document.getElementById('calc-btn');
+const resultBox = document.getElementById('result-box');
 
 // Restrict future dates
 dogBirthEl.max = new Date().toISOString().split('T')[0];
@@ -14,7 +14,7 @@ dogBirthEl.max = new Date().toISOString().split('T')[0];
  * @returns {number}
  */
 function calcDogAge(birth) {
-  const now  = new Date();
+  const now = new Date();
   const diff = now - birth;                        // ms
   return diff / (1000 * 60 * 60 * 24 * 365.25);  // years (float)
 }
@@ -28,7 +28,7 @@ function calcDogAge(birth) {
  */
 function calcHumanAge(dogAge) {
   if (dogAge <= 0) return 0;
-  if (dogAge < 1)  return dogAge * 15;
+  if (dogAge < 1) return dogAge * 15;
   return 16 * Math.log(dogAge) + 31;
 }
 
@@ -41,7 +41,7 @@ function showError(msg) {
 }
 
 function showResult(name, dogAge, humanAge) {
-  const dogAgeStr   = fmt1(dogAge);
+  const dogAgeStr = fmt1(dogAge);
   const humanAgeStr = fmt1(humanAge);
 
   resultBox.className = 'visible';
@@ -63,7 +63,7 @@ function showResult(name, dogAge, humanAge) {
 
 // ── Main Logic ────────────────────────────────────────────
 calcBtn.addEventListener('click', () => {
-  const name  = dogNameEl.value.trim();
+  const name = dogNameEl.value.trim();
   const birth = dogBirthEl.value;
 
   if (!name) {
@@ -79,14 +79,14 @@ calcBtn.addEventListener('click', () => {
   }
 
   const birthDate = new Date(birth);
-  const now       = new Date();
+  const now = new Date();
 
   if (birthDate > now) {
     showError('出生日期不能是未來的日期。');
     return;
   }
 
-  const dogAge   = calcDogAge(birthDate);
+  const dogAge = calcDogAge(birthDate);
   const humanAge = calcHumanAge(dogAge);
 
   showResult(name, dogAge, humanAge);
