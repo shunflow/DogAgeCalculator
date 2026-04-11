@@ -4,6 +4,26 @@ const dogBirthEl = document.getElementById('dog-birthday');
 const calcBtn = document.getElementById('calc-btn');
 const resultBox = document.getElementById('result-box');
 
+const KEY_DOG_BIRTHDAY = 'DOG-BIRTHDAY';
+const KEY_DOG_NAME = 'DOG-NAME';
+
+// 第一次進來頁面時，先試著把舊資料拿出來
+const CACHE_DOG_BIRTHDAY = localStorage.getItem(KEY_DOG_BIRTHDAY);
+const CACHE_DOG_NAME = localStorage.getItem(KEY_DOG_NAME);
+
+if (CACHE_DOG_NAME) {
+  dogNameEl.value = CACHE_DOG_NAME;
+}
+
+if (CACHE_DOG_BIRTHDAY && CACHE_DOG_NAME) {
+  dogBirthEl.value = CACHE_DOG_BIRTHDAY;
+
+  const dogAge = calcDogAge(new Date(CACHE_DOG_BIRTHDAY));
+  const humanAge = calcHumanAge(dogAge);
+
+  showResult(CACHE_DOG_NAME, dogAge, humanAge);
+}
+
 // Restrict future dates
 dogBirthEl.max = new Date().toISOString().split('T')[0];
 
@@ -61,6 +81,11 @@ function showResult(name, dogAge, humanAge) {
   `;
 }
 
+function saveDogData(dogBirthday, dogName) {
+  localStorage.setItem(KEY_DOG_BIRTHDAY, dogBirthday);
+  localStorage.setItem(KEY_DOG_NAME, dogName);
+}
+
 // ── Main Logic ────────────────────────────────────────────
 calcBtn.addEventListener('click', () => {
   const name = dogNameEl.value.trim();
@@ -90,6 +115,8 @@ calcBtn.addEventListener('click', () => {
   const humanAge = calcHumanAge(dogAge);
 
   showResult(name, dogAge, humanAge);
+
+  saveDogData(birth, name);
 });
 
 // Allow pressing Enter on inputs to trigger calculation
