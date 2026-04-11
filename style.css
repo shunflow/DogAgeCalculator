@@ -332,3 +332,18 @@ h1 {
   color: rgba(160, 155, 195, 0.5);
   text-align: center;
 }
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .card {
+    padding: 2rem 1rem 1.75rem;
+  }
+
+  .form-group label {
+    flex: 0 0 80px;
+  }
+
+  .form-group input {
+    min-width: 0;
+  }
+}
